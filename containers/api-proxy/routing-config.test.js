@@ -82,6 +82,21 @@ describe('routing configuration', () => {
       .toThrow('routing.candidateModels[0] must be a literal model pattern');
   });
 
+  it('accepts ordered preferences and rejects malformed patterns', () => {
+    const base = {
+      objective: { goal: 'cost', mode: 'balanced' },
+      task: { conversationFile: '/private/task' },
+    };
+    const parse = preferences => parseRoutingConfig(JSON.stringify({ ...base, preferences }));
+    expect(parse([]).preferences).toEqual([]);
+    const preferences = parse(['gpt-*', 'claude-opus-*']).preferences;
+    expect(preferences).toEqual(['gpt-*', 'claude-opus-*']);
+    expect(Object.isFrozen(preferences)).toBe(true);
+    for (const invalid of [null, 'gpt-*', [''], ['${{ inputs.model }}'], ['gpt-*', 'GPT-*']]) {
+      expect(() => parse(invalid)).toThrow('routing.preferences');
+    }
+  });
+
   it('defaults to Copilot and permits only provider-scoped routing slots', () => {
     const base = {
       objective: { goal: 'cost', mode: 'balanced' },

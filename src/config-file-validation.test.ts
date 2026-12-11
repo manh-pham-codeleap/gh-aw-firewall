@@ -355,6 +355,7 @@ describe('validateAwfFileConfig', () => {
     for (const mainOnlyField of [
       { provider: 'openai' },
       { candidateModels: ['gpt-5'] },
+      { preferences: ['gpt-*', 'claude-opus-*'] },
       { endpoints: ['/responses'] },
       { supportedEfforts: ['medium'] },
       { allowNoEffort: false },
@@ -413,6 +414,12 @@ describe('validateAwfFileConfig', () => {
       experimental: { modelRouting: true },
       apiProxy: { routing: { ...valid, candidateModels: [] } },
     })).toContain('config.apiProxy.routing.candidateModels must NOT have fewer than 1 items');
+    for (const preferences of [[], ['gpt-*', 'claude-opus-*']]) {
+      expect(validateAwfFileConfig({
+        experimental: { modelRouting: true },
+        apiProxy: { routing: { ...valid, preferences } },
+      })).toEqual([]);
+    }
     const validateEndpoints = (endpoints: unknown) => validateAwfFileConfig({
       experimental: { modelRouting: true }, apiProxy: { routing: { ...valid, endpoints } },
     });

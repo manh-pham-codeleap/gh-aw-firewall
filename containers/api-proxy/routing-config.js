@@ -15,6 +15,7 @@ const ROUTING_PROVIDERS = new Set(['copilot', 'openai', 'anthropic']);
 const MAIN_ONLY_KEYS = [
   'provider',
   'candidateModels',
+  'preferences',
   'endpoints',
   'supportedEfforts',
   'allowNoEffort',
@@ -71,6 +72,15 @@ function parseMainRoutingFields(value) {
     candidateModels = normalizePolicyList(value.candidateModels, 'routing.candidateModels');
   }
   let endpoints;
+  let preferences;
+  if (Object.hasOwn(value, 'preferences')) {
+    if (!Array.isArray(value.preferences) || value.preferences.length > 32 ||
+        value.preferences.some(pattern => typeof pattern !== 'string' || !/^[a-z0-9*][a-z0-9.*_-]*$/.test(pattern)) ||
+        new Set(value.preferences.map(pattern => pattern.toLowerCase())).size !== value.preferences.length) {
+      throw configurationError('routing.preferences must be a list of up to 32 unique literal model patterns');
+    }
+    preferences = Object.freeze([...value.preferences]);
+  }
   if (Object.hasOwn(value, 'endpoints')) {
     endpoints = normalizeRoutingEndpoints(value.endpoints, 'routing.endpoints');
   }
@@ -87,6 +97,7 @@ function parseMainRoutingFields(value) {
   return {
     provider,
     ...(candidateModels ? { candidateModels: Object.freeze(candidateModels) } : {}),
+    ...(preferences ? { preferences } : {}),
     ...(endpoints ? { endpoints } : {}),
     ...(supportedEfforts ? { supportedEfforts } : {}),
     ...(allowNoEffort !== undefined ? { allowNoEffort } : {}),

@@ -11,6 +11,8 @@ export type ModelRoutingEffort = 'none' | 'minimal' | 'low' | 'medium' | 'high' 
 export interface ModelRoutingConfig {
   provider?: ModelRoutingProvider;
   candidateModels?: string[];
+  /** Ordered model-name patterns used to reorder matched routed candidates. */
+  preferences?: string[];
   /**
    * Optional unordered list of inference endpoints the workflow's engine speaks.
    * When set, AWF keeps only choices served on one of these endpoints in the candidate pool

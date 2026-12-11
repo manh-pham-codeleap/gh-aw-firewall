@@ -14,6 +14,7 @@ const {
 } = require('./routing-fallback-policy');
 const { recordSelection, recordFailure } = require('./routing-observation-records');
 const { writeAdaptiveSelection } = require('./routing-persistence');
+const { preferenceIndex } = require('./routing-preferences');
 const { PLANNER_ATTEMPT_TIMEOUT_MS, createSystemClock } = require('./routing-planner');
 const { finalizeAdaptiveReceipt, modelEffortPair, resolveAdaptiveLevel } = require('./routing-selection-receipts');
 const {
@@ -120,6 +121,16 @@ function createRoutingPipeline(dependencies) {
         if (byPair.has(pair)) continue;
         const result = await checkChoice(entry.choice, ROUTER_METADATA);
         if (result.ok) byPair.set(pair, result);
+      }
+      if (config.preferences?.length) {
+        const priorities = [...byPair.values()]
+          .map(result => preferenceIndex(result.choice, config.preferences))
+          .filter(priority => priority >= 0);
+        const best = Math.min(...priorities);
+        for (const [pair, result] of byPair) {
+          const priority = preferenceIndex(result.choice, config.preferences);
+          if (priority >= 0 && priority > best) byPair.delete(pair);
+        }
       }
       if (byPair.size > 0) {
         assertActive();

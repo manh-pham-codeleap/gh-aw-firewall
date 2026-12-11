@@ -270,6 +270,7 @@ for shell and GitHub Actions examples.
 - `experimental.modelRouting` → *(config-only; experimental opt-in required for `apiProxy.routing`; defaults to off)*
 - `apiProxy.routing` → *(config-only; requires `experimental.modelRouting: true`; task-level routing objective and task conversation input)*
 - `apiProxy.routing.candidateModels` → *(optional glob patterns that limit router/classifier choices; intersected with the model policy; defaults to `apiProxy.allowedModels`)*
+- `apiProxy.routing.preferences` → *(optional ordered list of up to 32 unique lowercase unqualified model-name patterns using `*`; reorders matching successful router choices by first matching pattern while retaining unmatched positions and within-pattern order; empty or omitted leaves the ranking unchanged)*
 - `apiProxy.routing.endpoints` → *(optional unordered list of inference endpoints supported by the engine: `/responses`, `/chat/completions`, `/v1/messages`; restricts router and fallback candidates and protocol selection to those endpoints)*
 - `apiProxy.routing.supportedEfforts` → *(optional unordered list of reasoning effort values supported by the engine driver: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`; restricts reasoning choices in the router and fallback candidate pool to those efforts)*
 - `apiProxy.routing.allowNoEffort` → *(optional boolean, default `true`; set to `false` to exclude naturally effort-free models from the router and fallback candidate pool)*
@@ -2786,6 +2787,12 @@ engine model families. Routed Claude and Codex workflows must set
 `engine.model-provider: github`. See the
 [gh-aw model-routing reference](https://github.github.com/gh-aw/reference/model-routing/)
 for the workflow-side configuration.
+
+Preferences apply after successful router-response validation and before primary
+selection and top-K calculation. Adaptive selection may choose unmatched choices,
+but cannot prefer a lower-priority matched choice over a guard-passing higher
+priority one. Preferences do not constrain eligible models, router-failure
+fallback, sub-agent selection, or inference recovery.
 
 A genuine routing failure still surfaces as host exit code `78` instead of the
 run silently continuing: no selection could be produced (an empty eligible pool,

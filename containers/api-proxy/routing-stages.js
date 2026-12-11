@@ -6,6 +6,7 @@ const {
 } = require('./routing-contract');
 const { createRoutingError, RoutingError } = require('./routing-errors');
 const { callPlannerWithRetry, runBoundedOperation } = require('./routing-planner');
+const { applyPreferences } = require('./routing-preferences');
 
 function deepFreezeJson(value) {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
@@ -103,7 +104,7 @@ function createRoutingStages({ signal, deadline, clock, random }) {
       } catch (error) {
         mapPlannerFailure(error, 'route');
       }
-      const route = validateRouteResponse(rawRoute, pool.choices);
+      const route = applyPreferences(validateRouteResponse(rawRoute, pool.choices), config.preferences);
       const resolvedTopKRank = config.topK !== undefined ? resolvePrimaryRank(route.ranked_choices, pool) : null;
       return { route, resolvedTopKRank };
     },

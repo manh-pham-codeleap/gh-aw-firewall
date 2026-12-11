@@ -90,6 +90,48 @@ describe('routing stages', () => {
     },
   );
 
+  it.each(['auto', 'economy', 'balanced', 'robust'])(
+    'applies preferences to the validated %s ranking without moving unmatched choices',
+    async mode => {
+      const runtime = stages();
+      const pool = await runtime.getCandidates({ getSnapshot: async () => ({
+        provider: 'copilot', configured: true, discovery: 'complete',
+        models: ['claude-opus-test', 'gemini-test', 'gpt-test'].map(id => ({
+          id, efforts: ['low'], protocols: ['responses'], contextWindow: 128_000,
+        })),
+      }) }, {}, {}, {});
+      const byName = name => pool.choices.find(choice => choice.model.endsWith(`/${name}`));
+      const rankedChoices = ['claude-opus-test', 'gemini-test', 'gpt-test'].map(byName);
+      const planner = { route: async () => ({ ranked_choices: rankedChoices }) };
+      const result = await runtime.getRoute(planner, {
+        objective: { goal: 'cost', mode },
+        preferences: ['gpt-*', 'claude-opus-*'],
+      }, pool, CONVERSATION, null);
+      expect(result.route.ranked_choices).toEqual([
+        byName('gpt-test'), byName('gemini-test'), byName('claude-opus-test'),
+      ]);
+      expect(rankedChoices[0]).toBe(byName('claude-opus-test'));
+    },
+  );
+
+  it('keeps router order for empty and overlapping preferences and retains efforts', async () => {
+    const runtime = stages();
+    const pool = await runtime.getCandidates({ getSnapshot: async () => ({
+      provider: 'copilot', configured: true, discovery: 'complete',
+      models: ['gpt-one', 'gpt-two'].map(id => ({
+        id, efforts: ['low', 'high'], protocols: ['responses'], contextWindow: 128_000,
+      })),
+    }) }, {}, {}, {});
+    const rankedChoices = [...pool.choices].reverse();
+    const planner = { route: async () => ({ ranked_choices: rankedChoices }) };
+    for (const preferences of [[], ['gpt-*', 'gpt-one']]) {
+      const result = await runtime.getRoute(planner, { objective: OBJECTIVE, preferences, topK: 2 },
+        pool, CONVERSATION, null);
+      expect(result.route.ranked_choices).toEqual(rankedChoices);
+      expect(result.resolvedTopKRank).toBeDefined();
+    }
+  });
+
   it('bounds snapshot loading by the shared deadline and aborts the underlying operation', async () => {
     jest.useFakeTimers();
     let signal;

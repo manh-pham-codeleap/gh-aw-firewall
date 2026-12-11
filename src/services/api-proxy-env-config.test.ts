@@ -779,6 +779,7 @@ it('buildModelPolicyEnv no longer sets AWF_ROUTING_CONFIG when modelRouting is c
         experimentalModelRouting: true,
         modelRouting: {
           candidateModels: ['gpt-5.6-luna'],
+          preferences: ['gpt-*', 'claude-opus-*'],
           topK: 2,
           objective: { goal: 'cost', mode: 'balanced' },
           task: { conversationFile: '/host/conversation.json' },
@@ -793,7 +794,7 @@ it('buildModelPolicyEnv no longer sets AWF_ROUTING_CONFIG when modelRouting is c
         },
       });
       expect(env.AWF_ROUTING_CONFIG).toBe(
-        '{"candidateModels":["gpt-5.6-luna"],"topK":2,"objective":{"goal":"cost","mode":"balanced"},"task":{"conversationFile":"/run/awf-routing/input/conversation.json"}}'
+        '{"candidateModels":["gpt-5.6-luna"],"preferences":["gpt-*","claude-opus-*"],"topK":2,"objective":{"goal":"cost","mode":"balanced"},"task":{"conversationFile":"/run/awf-routing/input/conversation.json"}}'
       );
       expect(JSON.parse(env.AWF_ROUTING_CONFIG)).not.toHaveProperty('endpoints');
       expect(JSON.parse(env.AWF_ROUTING_CONFIG)).not.toHaveProperty('supportedEfforts');

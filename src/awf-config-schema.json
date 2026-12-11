@@ -649,6 +649,9 @@
             "candidateModels": [
               "task"
             ],
+            "preferences": [
+              "task"
+            ],
             "endpoints": [
               "task"
             ],
@@ -685,6 +688,16 @@
                 "minLength": 1
               },
               "description": "Optional model-pattern allowlist for router/classifier candidates. Candidates are still intersected with apiProxy.allowedModels and apiProxy.disallowedModels for policy enforcement. When omitted, apiProxy.allowedModels continues to supply the routing candidates."
+            },
+            "preferences": {
+              "type": "array",
+              "maxItems": 32,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9*][a-z0-9.*_-]*$"
+              },
+              "description": "Ordered model-name patterns used to reorder matched router candidates. An empty list leaves the router ranking unchanged."
             },
             "endpoints": {
               "type": "array",

@@ -71,6 +71,29 @@ describe('routing controller', () => {
       expect(lastGuardCall).toBeLessThan(writeAdaptiveReceipt.mock.invocationCallOrder[0]);
     });
 
+    it('does not let adaptive selection override a preferred eligible model', async () => {
+      const { controller } = run(summary(), {
+        config: { preferences: ['model-a', 'model-c'] },
+      });
+      const result = await controller.run();
+      expect(result.ok).toBe(true);
+      expect(result.selection.wire_model).not.toBe('model-c');
+    });
+
+    it('lets the next preference win when the higher preference fails its guard', async () => {
+      const { controller } = run(summary(), {
+        config: { preferences: ['model-a', 'model-b', 'model-c'] },
+        checkBeforePrimary: ({ selection }) => {
+          if (selection.wire_model === 'model-a') {
+            throw createRoutingError('pricing_resolution_error', 'unpriced');
+          }
+        },
+      });
+      const result = await controller.run();
+      expect(result.ok).toBe(true);
+      expect(result.selection.wire_model).toBe('model-b');
+    });
+
     it('keeps the ordinary pick in observe mode and reports what live mode would run', async () => {
       const observe = summary({
         mode: 'observe', incumbent: null,
